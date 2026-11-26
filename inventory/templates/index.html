@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT Asset Inventory</title>
+  <style>
+    :root { --bg: #f7f7f8; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea; --accent: #2563eb; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111113; --card: #1c1c1f; --text: #f2f2f2; --muted: #a1a1aa; --line: #2e2e33; --accent: #60a5fa; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 24px; margin: 0 0 16px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .card b { display: block; font-size: 22px; }
+    .card span { color: var(--muted); font-size: 13px; }
+    form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    input, select, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+    input[name="q"] { flex: 1 1 280px; max-width: 420px; }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; }
+    .table { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
+    .assigned { color: #16a34a; } .in_stock { color: var(--accent); } .repair { color: #d97706; } .retired { color: var(--muted); }
+    .warn { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid #d97706; }
+    .empty { padding: 24px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>IT Asset Inventory</h1>
+
+  <section class="cards">
+    <div class="card"><b>{{ summary.total }}</b><span>assets</span></div>
+    {% for name in ["assigned", "in_stock", "repair", "retired"] %}
+    <div class="card"><b>{{ summary.by_status.get(name, 0) }}</b><span>{{ name.replace("_", " ") }}</span></div>
+    {% endfor %}
+  </section>
+
+  {% if summary.warranty_ending_soon %}
+  <p class="warn">Warranty ends within 60 days:
+    {% for w in summary.warranty_ending_soon %}<b>{{ w.asset_tag }}</b> ({{ w.warranty_end }}){% if not loop.last %}, {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+
+  <form method="get">
+    <input name="q" value="{{ q }}" placeholder="Tag, serial, model or email" aria-label="Search">
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for name in ["in_stock", "assigned", "repair", "retired"] %}
+      <option value="{{ name }}" {% if status == name %}selected{% endif %}>{{ name.replace("_", " ") }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Model</th><th>Serial</th><th>Category</th><th>Status</th><th>Assigned to</th><th>Warranty end</th></tr>
+      </thead>
+      <tbody>
+        {% for a in assets %}
+        <tr>
+          <td><b>{{ a.asset_tag }}</b></td>
+          <td>{{ a.model }}</td>
+          <td>{{ a.serial }}</td>
+          <td>{{ a.category }}</td>
+          <td><span class="badge {{ a.status }}">{{ a.status.replace("_", " ") }}</span></td>
+          <td>{{ a.assigned_to or "" }}</td>
+          <td>{{ a.warranty_end or "" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">No assets match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
